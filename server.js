@@ -295,7 +295,7 @@ async function hostTick(){
          '<button onclick="hostAct(\\'murder\\',{id:document.getElementById(\\'murderSel\\').value})">Reveal murder</button><br>'+
          '<button onclick="hostAct(\\'back-lobby\\')">Back to QR lobby</button>';
   }
-  h += '<button onclick="if(confirm(\\'Clear everyone and start again?\\'))hostAct(\\'reset\\')">Reset / new game</button><br><button onclick="if(confirm(\'Reveal all Traitors on TV?\'))hostAct(\'reveal-traitors\')">Reveal Traitors</button><button onclick="openEdit()">Edit game (host only)</button></div>';
+  h += '<button onclick="if(confirm(\\'Clear everyone and start again?\\'))hostAct(\\'reset\\')">Reset / new game</button><br><button onclick="if(confirm(\\'Reveal all Traitors on TV?\\'))hostAct(\\'reveal-traitors\\')">Reveal Traitors</button><button onclick="openEdit()">Edit game (host only)</button></div>';
   app.innerHTML = h;
   if(s.phase==='lobby'){
     const qr = qrcode(0,'M'); qr.addData(location.origin+'/'); qr.make();
@@ -317,41 +317,41 @@ async function openEdit(){
     h+='<div class="row"><input id="n-'+pl.id+'" value="'+esc(pl.name)+'"> '+
       sel('r-'+pl.id,pl.role,['faithful','traitor'])+' '+
       sel('st-'+pl.id,pl.status,['alive','banished','murdered'])+
-      '<button onclick="savePlayer(\''+pl.id+'\')">Save</button>'+
-      '<button onclick="editAct(\'banish\',{id:\''+pl.id+'\'})">Move to Eliminated — voted off</button>'+
-      '<button onclick="editAct(\'banish\',{id:\''+pl.id+'\',overrideMurder:true})">Banish + allow murder anyway</button>'+
-      '<button onclick="editAct(\'murder\',{id:\''+pl.id+'\'})">Move to Eliminated — murdered</button>'+
-      '<button onclick="editAct(\'revive\',{id:\''+pl.id+'\'})">Revive — move back in</button>'+
-      '<button onclick="if(confirm(\'Remove '+esc(pl.name)+'?\'))editAct(\'remove-player\',{id:\''+pl.id+'\'})">Remove</button></div>';
+      '<button onclick="savePlayer(\\''+pl.id+'\\')">Save</button>'+
+      '<button onclick="editAct(\\'banish\\',{id:\\''+pl.id+'\\'})">Move to Eliminated — voted off</button>'+
+      '<button onclick="editAct(\\'banish\\',{id:\\''+pl.id+'\\',overrideMurder:true})">Banish + allow murder anyway</button>'+
+      '<button onclick="editAct(\\'murder\\',{id:\\''+pl.id+'\\'})">Move to Eliminated — murdered</button>'+
+      '<button onclick="editAct(\\'revive\\',{id:\\''+pl.id+'\\'})">Revive — move back in</button>'+
+      '<button onclick="if(confirm(\\'Remove '+esc(pl.name)+'?\\'))editAct(\\'remove-player\\',{id:\\''+pl.id+'\\'})">Remove</button></div>';
   }
   h+='<div class="row"><b>Add player</b> <input id="addName" placeholder="Name"> '+sel('addRole','faithful',['faithful','traitor'])+
-     '<button onclick="editAct(\'add-player\',{name:document.getElementById(\'addName\').value,role:document.getElementById(\'addRole\').value})">Add</button></div>';
+     '<button onclick="editAct(\\'add-player\\',{name:document.getElementById(\\'addName\\').value,role:document.getElementById(\\'addRole\\').value})">Add</button></div>';
   h+='<h2>Game</h2><div class="row">Phase '+sel('phase',s.phase,['lobby','playing','voting','ended'])+
      ' Round <input id="round" type="number" value="'+s.round+'" style="width:70px">'+
      '<br>Announcement <input id="announce" value="'+esc(s.announcement||'')+'" style="width:95%">'+
      '<br>Timer label <input id="tLabel" value="Timer"> minutes <input id="tMins" type="number" step="0.1" style="width:80px">'+
-     '<button onclick="saveGame()">Save game</button><button onclick="editAct(\'edit-game\',{clearTimer:true})">Clear timer</button></div>';
+     '<button onclick="saveGame()">Save game</button><button onclick="editAct(\\'edit-game\\',{clearTimer:true})">Clear timer</button></div>';
   h+='<h2>Secret task</h2><div class="row"><textarea id="taskText" rows="2">'+esc(s.task?s.task.text:'')+'</textarea>'+
      '<br>Cut-off minutes <input id="taskMins" type="number" value="20" style="width:80px">'+
-     '<button onclick="editAct(\'edit-task\',{text:document.getElementById(\'taskText\').value,cutoffMinutes:document.getElementById(\'taskMins\').value})">Save task + notify all phones</button>'+
+     '<button onclick="editAct(\\'edit-task\\',{text:document.getElementById(\\'taskText\\').value,cutoffMinutes:document.getElementById(\\'taskMins\\').value})">Save task + notify all phones</button></div>';
   h+='<h2>Clue</h2><div class="row"><input id="clueText" value="'+esc(s.clueText||'')+'" style="width:95%">'+
-     '<button onclick="editAct(\'edit-game\',{clueText:document.getElementById(\'clueText\').value})">Save clue</button>'+
-     '<button onclick="editAct(\'show-clue\',{clueText:document.getElementById(\'clueText\').value})">Show clue on TV now</button></div>';
+     '<button onclick="editAct(\\'edit-game\\',{clueText:document.getElementById(\\'clueText\\').value})">Save clue</button>'+
+     '<button onclick="editAct(\\'show-clue\\',{clueText:document.getElementById(\\'clueText\\').value})">Show clue on TV now</button></div>';
   h+='<h2>Half-hour cycle</h2><div class="row">Stage: <b>'+esc(s.cycle.stage)+'</b>'+(s.cycle.pausedRemaining!==null&&s.cycle.pausedRemaining!==undefined?' (paused)':'')+
      '<br>Cycle minutes <input id="cycleMins" type="number" step="0.1" value="'+s.cycle.minutes+'" style="width:80px">'+
-     '<button onclick="cycleAct(\'start\')">Start countdown</button>'+
-     '<button onclick="cycleAct(\'pause\')">Pause</button>'+
-     '<button onclick="cycleAct(\'resume\')">Resume</button>'+
-     '<button onclick="cycleAct(\'skip\')">Skip to next stage</button>'+
-     '<button onclick="cycleAct(\'reset\')">Reset countdown</button>'+
+     '<button onclick="cycleAct(\\'start\\')">Start countdown</button>'+
+     '<button onclick="cycleAct(\\'pause\\')">Pause</button>'+
+     '<button onclick="cycleAct(\\'resume\\')">Resume</button>'+
+     '<button onclick="cycleAct(\\'skip\\')">Skip to next stage</button>'+
+     '<button onclick="cycleAct(\\'reset\\')">Reset countdown</button>'+
      '<br>Jump to stage '+sel('cycleStage',s.cycle.stage,['idle','countdown','talk','voting','murder-choice','morning'])+
-     '<button onclick="editAct(\'cycle\',{op:\'set-stage\',stage:document.getElementById(\'cycleStage\').value})">Set stage (override)</button>'+
+     '<button onclick="editAct(\\'cycle\\',{op:\\'set-stage\\',stage:document.getElementById(\\'cycleStage\\').value})">Set stage (override)</button>'+
      (s.pendingMurder?'<br>Pending murder chosen: <b>'+esc(s.pendingMurder.name)+'</b> by '+esc(s.pendingMurder.chosenBy)+
-       ' <button onclick="editAct(\'murder\',{})">Reveal murdered (morning)</button>':'')+
+       ' <button onclick="editAct(\\'murder\\',{})">Reveal murdered (morning)</button>':'')+
      '</div>';
-  h+='<div class="row"><button onclick="if(confirm(\'Reveal all Traitors on TV?\'))editAct(\'reveal-traitors\')">Reveal Traitors on TV</button>'+
+  h+='<div class="row"><button onclick="if(confirm(\\'Reveal all Traitors on TV?\\'))editAct(\\'reveal-traitors\\')">Reveal Traitors on TV</button>'+
      '<br>Winner override '+sel('winnerOverride',s.winnerOverride||'auto',['auto','traitors','faithfuls'])+
-     '<button onclick="editAct(\'set-winner\',{winner:document.getElementById(\'winnerOverride\').value})">Save winner override</button></div>';
+     '<button onclick="editAct(\\'set-winner\\',{winner:document.getElementById(\\'winnerOverride\\').value})">Save winner override</button></div>';
   h+='<button onclick="closeEdit()">Close edits — back to TV screen</button></div>';
   app.innerHTML=h;
 }
@@ -383,7 +383,7 @@ let lastEventId = Number(localStorage.getItem('traitors-last-event')||0);
 let eventBaselineSet = lastEventId > 0;
 function showNotification(n){
   const b=document.getElementById('banner');
-  b.innerHTML='🔔 '+esc(n.text)+'<button onclick="document.getElementById(\'banner\').style.display=\'none\'">OK</button>';
+  b.innerHTML='🔔 '+esc(n.text)+'<button onclick="document.getElementById(\\'banner\\').style.display=\\'none\\'">OK</button>';
   b.style.display='block';
   if(navigator.vibrate) navigator.vibrate([200,100,200]);
   if('Notification' in window && Notification.permission==='granted'){
@@ -412,12 +412,12 @@ async function guestTick(){
     if(s.tasks && s.tasks.length){
       h+='<div class="card"><div class="big">Your 3 secret tasks</div><p><b>Complete all 3 tasks or you cannot win, even if you survive to the end.</b></p><p>Do them any time tonight — early is fine.</p>'+
         s.tasks.map(t=>'<p>'+(t.doneBy?'✅ ':'⬜ ')+esc(t.text)+
-          (t.doneBy?' <i>done by '+esc(t.doneBy)+'</i>':' <button onclick="taskDone(\''+t.id+'\')">DONE</button>')+'</p>').join('')+'</div>';
+          (t.doneBy?' <i>done by '+esc(t.doneBy)+'</i>':' <button onclick="taskDone(\\''+t.id+'\\')">DONE</button>')+'</p>').join('')+'</div>';
     }
     if(s.cycle && s.cycle.stage==='murder-choice' && s.me.alive){
       h+='<div class="card"><div class="big">Choose murder victim</div>'+
          (s.pendingMurder?'<p>Chosen: '+esc(s.pendingMurder.name)+' (by '+esc(s.pendingMurder.chosenBy)+'). Either Traitor can change it.</p>':'')+
-         s.players.filter(p=>p.alive&&p.id!==s.me.id).map(p=>'<button onclick="murderChoice(\''+p.id+'\')">'+esc(p.name)+'</button>').join('')+'</div>';
+         s.players.filter(p=>p.alive&&p.id!==s.me.id).map(p=>'<button onclick="murderChoice(\\''+p.id+'\\')">'+esc(p.name)+'</button>').join('')+'</div>';
     }
   } else {
     h+='<div class="card">Stay sharp. Watch for anyone acting strangely.</div>';
