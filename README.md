@@ -61,3 +61,40 @@ secret task in the notification; Faithfuls get neutral cover only —
 "Round update — check the TV / stay alert." — no decoy task, nothing to act
 strangely about. Phones show a banner, vibrate if available, and can opt in
 to browser notifications with the "Turn on phone notifications" button.
+
+## Host edit panel, half-hour cycle, murder rule, reveal
+
+- **✏️ Edit game (host only)** on `/?host=1`: roles/status are behind this toggle,
+  never on the main TV lobby. Edit each player's name, role, status
+  (alive/banished/murdered), remove, add player manually, banish+reveal,
+  murder+reveal, revive/undo; edit phase/round/announcement, secret task text
+  and cut-off minutes (notifies all phones simultaneously), clue text, timers.
+- **Cycle:** BEGIN/new round starts a 30-minute countdown on TV and phones.
+  At zero: simultaneous notification + TV "Round table — vote somebody off",
+  2-minute talk timer, then phone voting opens automatically. After the
+  banishment reveal, Traitors privately choose the murder victim on their
+  phones (both see the choice, either can confirm/change); Faithfuls get a
+  simultaneous neutral cover notification. Host reveals the murdered player
+  (pending choice pre-selected), then "Morning: start next 30-min cycle".
+  Host edit panel can start/pause/resume/skip/reset the cycle, change its
+  minutes, or jump to any stage.
+- **Murder rule:** if the banished player was a Traitor, NO murder that cycle —
+  Traitors are notified "A Traitor was found — no murder tonight", Faithfuls
+  get neutral cover. Faithful banished, tie, or nobody banished = murder
+  choice as normal. Host can override ("Banish + allow murder anyway" or
+  jump cycle stage to murder-choice).
+- **Reveal Traitors** host button (confirm step): TV shows who the Traitors
+  were all along with status; all phones notified simultaneously. Roles stay
+  hidden on TV until this or a banishment/murder reveal.
+
+## Three tasks and winning
+
+Traitors get THREE shared subtle tasks at game begin (simultaneous
+notification; Faithfuls neutral cover), checklist on their phones, either
+Traitor marks each done, both see progress, no cut-off pressure — all three
+can be done early. Host edit can change texts, add/remove, reissue, reset
+done ticks. Traitor phones state clearly: "Complete all 3 tasks or you
+cannot win, even if you survive to the end." Reveal Traitors screen shows
+tasks completed x/3 and winner: Traitors win only if at least one Traitor
+remains AND all 3 tasks done; otherwise Faithfuls win. Host winner override
+in edit panel.
