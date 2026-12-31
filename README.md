@@ -51,3 +51,13 @@ node server.js
 - Polling every 2 seconds; fine for a party of ~12 on one server.
 - Not phone-proven until a real phone scans the QR on the deployed URL and the
   name appears in the TV lobby.
+
+## Simultaneous notifications
+
+Every game event (begin/new round secret task, task done, missed cut-off clue,
+voting open, banishment, murder) creates ONE event with ONE timestamp delivered
+to every joined phone on its next 1-second poll. Traitors see their shared
+secret task in the notification; Faithfuls get neutral cover only —
+"Round update — check the TV / stay alert." — no decoy task, nothing to act
+strangely about. Phones show a banner, vibrate if available, and can opt in
+to browser notifications with the "Turn on phone notifications" button.

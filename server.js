@@ -37,7 +37,9 @@ function freshState() {
     timer: null, // {label, endsAt}
     announcement: '',
     reveal: null, // {kind:'banish'|'murder', name, role}
-    lastTally: null
+    lastTally: null,
+    events: [], // {id,type,at,traitorText,faithfulText} — simultaneous phone notifications
+    eventSeq: 0
   };
 }
 state = freshState();
@@ -47,11 +49,20 @@ function newTask(minutes) {
   state.taskIndex++;
   state.task = { text, cutoff: Date.now() + (minutes || 20) * 60000, doneBy: null, doneAt: null, clueShown: false };
 }
+function emit(type, traitorText, faithfulText) {
+  // One event, one timestamp, delivered to every phone on its next poll.
+  // Traitors get the real content; Faithfuls get neutral cover at the same
+  // moment so checking a phone gives nothing away. No decoy tasks.
+  state.eventSeq++;
+  state.events.push({ id: state.eventSeq, type, at: Date.now(), traitorText, faithfulText });
+  if (state.events.length > 50) state.events = state.events.slice(-50);
+}
 function checkTaskClue() {
   const t = state.task;
   if (t && !t.doneBy && !t.clueShown && Date.now() > t.cutoff && state.phase !== 'lobby') {
     t.clueShown = true;
     state.announcement = 'The Traitors missed their cut-off. Clue: ' + CLUES[Math.floor(Math.random() * CLUES.length)];
+    emit('clue', 'Cut-off missed. A clue has been shown on the TV.', 'Round update — check the TV / stay alert.');
   }
 }
 function publicState() {
@@ -68,6 +79,7 @@ function publicState() {
     reveal: state.reveal,
     lastTally: state.lastTally,
     taskDone: state.task ? !!state.task.doneBy : null,
+    latestEvent: state.events.length ? { id: state.events[state.events.length-1].id, type: state.events[state.events.length-1].type, at: state.events[state.events.length-1].at } : null,
     serverTime: Date.now()
   };
 }
@@ -75,6 +87,11 @@ function meState(p) {
   checkTaskClue();
   const base = publicState();
   base.me = { id: p.id, name: p.name, role: p.role, alive: p.alive };
+  const ev = state.events[state.events.length - 1];
+  base.notification = ev ? {
+    id: ev.id, type: ev.type, at: ev.at,
+    text: p.role === 'traitor' ? ev.traitorText : ev.faithfulText
+  } : null;
   base.myVote = state.votes.get(p.id) || null;
   if (p.role === 'traitor') {
     base.fellowTraitors = [...state.players.values()]
@@ -126,8 +143,11 @@ const HTML = `<!DOCTYPE html>
   .hostbtns button{font-size:1rem;padding:10px 14px}
   #timer{font-size:3rem;color:#d4af37}
   .announce{font-size:1.5rem;color:#ffe9a8;min-height:1.6em}
+  #banner{display:none;position:fixed;top:0;left:0;right:0;z-index:99;background:#d4af37;color:#0b1026;
+    font-size:1.3rem;font-weight:bold;padding:16px 12px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #banner button{font-size:1rem;padding:6px 14px;margin:0 0 0 10px;border-color:#0b1026}
 </style></head><body>
-<div id="app">Loading…</div>
+<div id="banner"></div><div id="app">Loading…</div>
 <script>
 const isHost = new URLSearchParams(location.search).has('host');
 const app = document.getElementById('app');
@@ -204,10 +224,28 @@ async function join(role){
   me={id:r.id,token:r.token}; localStorage.setItem('traitors-me',JSON.stringify(me));
   guestTick();
 }
+let lastEventId = Number(localStorage.getItem('traitors-last-event')||0);
+let eventBaselineSet = lastEventId > 0;
+function showNotification(n){
+  const b=document.getElementById('banner');
+  b.innerHTML='🔔 '+esc(n.text)+'<button onclick="document.getElementById(\'banner\').style.display=\'none\'">OK</button>';
+  b.style.display='block';
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  if('Notification' in window && Notification.permission==='granted'){
+    try{ new Notification('The Traitors', {body:n.text}); }catch(e){}
+  }
+}
 async function guestTick(){
   if(!me){ joinForm(); return; }
   const s=await api('/api/me?id='+encodeURIComponent(me.id)+'&token='+encodeURIComponent(me.token));
   if(s.error){ me=null; localStorage.removeItem('traitors-me'); joinForm('Game was reset — join again.'); return; }
+  if(s.notification){
+    if(!eventBaselineSet){ lastEventId=s.notification.id; eventBaselineSet=true; localStorage.setItem('traitors-last-event',String(lastEventId)); }
+    else if(s.notification.id>lastEventId){
+      lastEventId=s.notification.id; localStorage.setItem('traitors-last-event',String(lastEventId));
+      showNotification(s.notification);
+    }
+  }
   let h='<h1>THE TRAITORS</h1><div class="big">You\\'re in, '+esc(s.me.name)+'.</div>'+
     '<div class="role '+s.me.role+'">'+s.me.role.toUpperCase()+'</div>';
   if(!s.me.alive) h+='<div class="big">You are out of the game. Watch quietly.</div>';
@@ -231,8 +269,10 @@ async function guestTick(){
          '<button onclick="vote(\\''+p.id+'\\')"'+(s.myVote===p.id?' style="background:#d4af37;color:#0b1026"':'')+'>'+esc(p.name)+'</button>').join('')+
        '<div>Votes cast: '+s.votesCast+'</div></div>';
   }
-  h+='<div class="card"><div>Still in</div>'+namesList(s)+'</div>'+
-     '<button onclick="changeMe()">Change my name or role</button>';
+  h+='<div class="card"><div>Still in</div>'+namesList(s)+'</div>';
+  if('Notification' in window && Notification.permission==='default')
+    h+='<button onclick="Notification.requestPermission().then(guestTick)">Turn on phone notifications</button>';
+  h+='<button onclick="changeMe()">Change my name or role</button>';
   app.innerHTML=h;
 }
 async function vote(targetId){ await api('/api/vote',{id:me.id,token:me.token,targetId}); guestTick(); }
@@ -240,7 +280,7 @@ async function taskDone(){ await api('/api/task-done',{id:me.id,token:me.token})
 function changeMe(){ joinForm('Rejoin with the same name to update your role.'); }
 
 if(isHost){ hostTick(); setInterval(hostTick,2000); }
-else { guestTick(); setInterval(()=>{ if(me) guestTick(); },2000); }
+else { guestTick(); setInterval(()=>{ if(me) guestTick(); },1000); }
 </script></body></html>`;
 
 const server = http.createServer(async (req, res) => {
@@ -288,6 +328,7 @@ const server = http.createServer(async (req, res) => {
       if (state.task && !state.task.doneBy) {
         state.task.doneBy = p.name; state.task.doneAt = Date.now();
         state.announcement = 'The Traitors have earned their murder.';
+        emit('task-done', 'Task done. You have earned your murder.', 'Round update — check the TV / stay alert.');
       }
       return sendJson(res, 200, { ok: true });
     }
@@ -299,16 +340,19 @@ const server = http.createServer(async (req, res) => {
         state.reveal = null; state.lastTally = null;
         state.announcement = 'The game has begun. Trust no one.';
         newTask(20);
+        emit('task', 'Secret task: ' + state.task.text, 'Round update — check the TV / stay alert.');
       } else if (action === 'new-round') {
         state.phase = 'playing'; state.round++; state.votes.clear();
         state.reveal = null; state.lastTally = null;
         state.announcement = 'Round ' + state.round + '.';
         newTask(20);
+        emit('task', 'Secret task: ' + state.task.text, 'Round update — check the TV / stay alert.');
       } else if (action === 'timer') {
         state.timer = { label: String(b.label || 'Timer'), endsAt: Date.now() + (Number(b.minutes) || 2) * 60000 };
       } else if (action === 'start-vote') {
         state.phase = 'voting'; state.votes.clear(); state.lastTally = null;
         state.announcement = 'Round table. Vote on your phones.';
+        emit('vote', 'Voting is open — vote on your phone.', 'Voting is open — vote on your phone.');
       } else if (action === 'close-vote') {
         const tally = new Map();
         for (const t of state.votes.values()) tally.set(t, (tally.get(t) || 0) + 1);
@@ -328,12 +372,14 @@ const server = http.createServer(async (req, res) => {
           state.reveal = { kind: 'banish', name: p.name, role: p.role };
           state.announcement = p.name + ' has been banished.';
         }
+        emit('banish', state.announcement + ' Check the TV.', state.announcement + ' Check the TV.');
       } else if (action === 'murder') {
         const p = state.players.get(b.id);
         if (p && p.alive) {
           p.alive = false;
           state.reveal = { kind: 'murder', name: p.name, role: p.role };
           state.announcement = p.name + ' did not come to breakfast.';
+          emit('murder', state.announcement + ' Check the TV.', state.announcement + ' Check the TV.');
         }
       } else if (action === 'back-lobby') {
         state.phase = 'lobby'; state.votes.clear(); state.reveal = null; state.announcement = '';
