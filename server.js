@@ -127,6 +127,14 @@ function publicState() {
     count: state.players.size,
     players: [...state.players.values()].map(p => ({ id: p.id, name: p.name, alive: p.alive, status: p.status || (p.alive?'alive':'out') })),
     aliveCount: [...state.players.values()].filter(p => p.alive).length,
+    eliminated: [...state.players.values()].filter(p => !p.alive).map(p => ({
+      id: p.id, name: p.name,
+      how: p.status === 'murdered' ? 'Murdered' : 'Voted off',
+      status: p.status || 'banished',
+      // Banished role was revealed at banishment. Murdered role stays
+      // hidden until Reveal Traitors.
+      role: (p.status === 'banished' || state.traitorsRevealed) ? p.role : null
+    })),
     votesCast: state.votes.size,
     timer: state.timer,
     announcement: state.announcement,
@@ -207,6 +215,8 @@ const HTML = `<!DOCTYPE html>
   .dead{opacity:.45;text-decoration:line-through}
   .role{font-size:3rem;font-weight:bold}
   .traitor{color:#ff5c8a}.faithful{color:#7fd4ff}
+  .elim{border:2px solid #ff5c8a;background:#2a1030}
+  .elim .big{color:#ff5c8a}
   .card{background:#141c42;border:1px solid #d4af37;border-radius:14px;padding:16px;margin:14px auto;max-width:640px}
   .hostbtns button{font-size:1rem;padding:10px 14px}
   .editpanel{text-align:left;font-size:1rem}
@@ -234,7 +244,14 @@ function fmtTimer(t){
   return '<div id="timer">'+esc(t.label)+' '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'</div>';
 }
 function namesList(s){
-  return '<div class="names">'+s.players.map(p=>'<span class="'+(p.alive?'':'dead')+'">'+esc(p.name)+'</span>').join(' &nbsp;·&nbsp; ')+'</div>';
+  const alive=s.players.filter(p=>p.alive);
+  return '<div class="names">'+(alive.length?alive.map(p=>esc(p.name)).join(' &nbsp;·&nbsp; '):'Nobody left')+'</div>';
+}
+function eliminatedHtml(s){
+  if(!s.eliminated || !s.eliminated.length) return '';
+  return '<div class="card elim"><div class="big">ELIMINATED</div>'+
+    s.eliminated.map(p=>'<div class="names">'+esc(p.name)+' — '+esc(p.how)+
+      (p.role?' — <span class="'+p.role+'">'+p.role.toUpperCase()+'</span>':'')+'</div>').join('')+'</div>';
 }
 function revealHtml(s){
   if(!s.reveal) return '';
@@ -252,11 +269,11 @@ async function hostTick(){
   if(s.phase==='lobby'){
     h += '<div class="big">SCAN TO JOIN</div><div id="qr"></div>'+
          '<div>'+esc(location.origin+'/')+'</div>'+
-         '<div class="big">'+s.count+' joined</div>'+namesList(s);
+         '<div class="big">'+s.count+' joined</div>'+namesList(s)+eliminatedHtml(s);
   } else {
     h += '<div class="big">Round '+s.round+' — '+s.aliveCount+' alive</div>'+fmtTimer(s.timer)+
          '<div>Cycle: '+esc(s.cycle.stage)+(s.cycle.paused?' (paused)':'')+'</div>'+
-         '<div class="announce">'+esc(s.announcement||'')+'</div>'+revealHtml(s)+namesList(s);
+         '<div class="announce">'+esc(s.announcement||'')+'</div>'+revealHtml(s)+namesList(s)+eliminatedHtml(s);
     if(s.phase==='voting') h += '<div class="big">Votes cast: '+s.votesCast+'</div>';
     if(s.lastTally) h += '<div class="card">Vote result:<br>'+s.lastTally.map(t=>esc(t.name)+': '+t.votes).join('<br>')+'</div>';
     if(s.taskDone!==null) h += '<div>Secret task: '+(s.taskDone?'completed':'not completed yet')+'</div>';
@@ -301,10 +318,10 @@ async function openEdit(){
       sel('r-'+pl.id,pl.role,['faithful','traitor'])+' '+
       sel('st-'+pl.id,pl.status,['alive','banished','murdered'])+
       '<button onclick="savePlayer(\''+pl.id+'\')">Save</button>'+
-      '<button onclick="editAct(\'banish\',{id:\''+pl.id+'\'})">Banish + reveal</button>'+
+      '<button onclick="editAct(\'banish\',{id:\''+pl.id+'\'})">Move to Eliminated — voted off</button>'+
       '<button onclick="editAct(\'banish\',{id:\''+pl.id+'\',overrideMurder:true})">Banish + allow murder anyway</button>'+
-      '<button onclick="editAct(\'murder\',{id:\''+pl.id+'\'})">Murder + reveal</button>'+
-      '<button onclick="editAct(\'revive\',{id:\''+pl.id+'\'})">Revive / undo</button>'+
+      '<button onclick="editAct(\'murder\',{id:\''+pl.id+'\'})">Move to Eliminated — murdered</button>'+
+      '<button onclick="editAct(\'revive\',{id:\''+pl.id+'\'})">Revive — move back in</button>'+
       '<button onclick="if(confirm(\'Remove '+esc(pl.name)+'?\'))editAct(\'remove-player\',{id:\''+pl.id+'\'})">Remove</button></div>';
   }
   h+='<div class="row"><b>Add player</b> <input id="addName" placeholder="Name"> '+sel('addRole','faithful',['faithful','traitor'])+
@@ -411,7 +428,7 @@ async function guestTick(){
          '<button onclick="vote(\\''+p.id+'\\')"'+(s.myVote===p.id?' style="background:#d4af37;color:#0b1026"':'')+'>'+esc(p.name)+'</button>').join('')+
        '<div>Votes cast: '+s.votesCast+'</div></div>';
   }
-  h+='<div class="card"><div>Still in</div>'+namesList(s)+'</div>';
+  h+='<div class="card"><div>Still in</div>'+namesList(s)+'</div>'+eliminatedHtml(s);
   if('Notification' in window && Notification.permission==='default')
     h+='<button onclick="Notification.requestPermission().then(guestTick)">Turn on phone notifications</button>';
   h+='<button onclick="changeMe()">Change my name or role</button>';
@@ -542,7 +559,7 @@ const server = http.createServer(async (req, res) => {
         const p = state.players.get(b.id || (state.pendingMurder && state.pendingMurder.id));
         if (p && p.alive) {
           p.alive = false; p.status = 'murdered';
-          state.reveal = { kind: 'murder', name: p.name, role: p.role };
+          state.reveal = { kind: 'murder', name: p.name, role: null }; // murdered role hidden until Reveal Traitors
           state.announcement = p.name + ' did not come to breakfast.';
           state.pendingMurder = null; setCycle('morning', null);
           emit('murder', state.announcement + ' Check the TV.', state.announcement + ' Check the TV.');
@@ -554,6 +571,9 @@ const server = http.createServer(async (req, res) => {
         if (b.role === 'traitor' || b.role === 'faithful') p.role = b.role;
         if (['alive', 'banished', 'murdered'].includes(b.status)) {
           p.status = b.status; p.alive = b.status === 'alive';
+          if (b.status === 'banished') { state.reveal = { kind: 'banish', name: p.name, role: p.role }; state.announcement = p.name + ' has been banished.'; }
+          else if (b.status === 'murdered') { state.reveal = { kind: 'murder', name: p.name, role: null }; state.announcement = p.name + ' did not come to breakfast.'; }
+          else if (state.reveal && state.reveal.name === p.name) state.reveal = null;
         }
         emit('update', 'Round update — check the TV / stay alert.', 'Round update — check the TV / stay alert.');
       } else if (action === 'add-player') {

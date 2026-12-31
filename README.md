@@ -85,7 +85,13 @@ to browser notifications with the "Turn on phone notifications" button.
   jump cycle stage to murder-choice).
 - **Reveal Traitors** host button (confirm step): TV shows who the Traitors
   were all along with status; all phones notified simultaneously. Roles stay
-  hidden on TV until this or a banishment/murder reveal.
+  hidden on TV until this or a banishment reveal.
+- **ELIMINATED box** on host/TV screen and guest phones: anyone voted
+  off/banished or murdered automatically moves into it and comes off the
+  alive/"Still in" list. Shows name + how (Voted off / Murdered). Banished
+  role shows (revealed at banishment); murdered role stays hidden until
+  Reveal Traitors. Host edit buttons "Move to Eliminated — voted off /
+  murdered" do it manually; "Revive — move back in" reverses it.
 
 ## Three tasks and winning
 
